@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚖ Consulta Jurídica — Assistente de IA</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    
+    <!-- Tesseract OCR -->
+    <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    
+    <!-- Docx para export -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.12.0/build/index.js"></script>
+    
+    <!-- Markdown parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    
+    
+</head>
+<body>
+    <div id="app" class="app-container">
+        <!-- BARRA TOPO -->
+        <header class="top-bar">
+            <button id="menuBtn" class="hamburger" title="Menu">
+                <span class="icon">☰</span>
+            </button>
+            <h1 class="app-title">⚖ Consulta Jurídica</h1>
+            <div class="top-icons">
+                <button id="importBtn" class="top-icon" title="Importar arquivo">📁</button>
+                <button id="templatesBtn" class="top-icon" title="Templates">📄</button>
+                <button id="bibliotecaBtn" class="top-icon" title="Jurisprudências">📚</button>
+                <button id="historicoBtn" class="top-icon" title="Histórico">⏱️</button>
+                <button id="vozToggle" class="top-icon voz-btn" title="Ativar voz">🔊</button>
+            </div>
+        </header>
+
+        <!-- BARRA MODELO -->
+        <div class="model-bar">
+            <div class="model-chip" id="modelChip">🔑 Demo ✓</div>
+            <div class="model-chip-second" id="modelChipSecond"></div>
+            <div style="flex: 1;"></div>
+            <button class="model-bar-icon" id="clearBtn" title="Limpar">🗑️</button>
+            <button class="model-bar-icon" id="settingsBtn" title="Configurações">⚙️</button>
+        </div>
+
+        <!-- ABAS: Entrada / Resultado -->
+        <div class="panel-tabs">
+            <button class="panel-tab active" data-panel="entrada">
+                ✏️ Entrada
+            </button>
+            <button class="panel-tab" data-panel="resultado">
+                📋 Resultado
+            </button>
+        </div>
+
+        <!-- PAINEL PRINCIPAL -->
+        <main class="main-panel">
+            
+            <!-- PAINEL ENTRADA -->
+            <div class="panel-content active" data-panel="entrada">
+                <div class="scroll-container">
+                    
+                    <!-- Tool Row -->
+                    <div class="tool-row">
+                        <button class="tool-chip" id="promptsBtn">📂 Prompts</button>
+                        <button class="tool-chip" id="fileBtn">☁️ Arquivo</button>
+                        <button class="tool-chip" id="audioBtn">🎤 Áudio</button>
+                        <button class="tool-chip" id="ocrBtn">🔍 OCR</button>
+                        <button class="tool-chip" id="templateSelectBtn">📎 Template</button>
+                        <button class="tool-chip" id="jurisBtn">📖 Juris</button>
+                    </div>
+
+                    <!-- Input Header -->
+                    <div class="input-header">
+                        <label class="input-label">Entrada de texto:</label>
+                        <button class="ditar-btn" id="dictateBtn">
+                            <span class="icon">🎤</span>
+                            <span>DITAR</span>
+                        </button>
+                    </div>
+
+                    <!-- Textarea -->
+                    <textarea 
+                        id="inputText" 
+                        class="input-texto"
+                        placeholder="Cole aqui o texto do documento, petição, sentença, contrato ou qualquer outro texto jurídico que deseja processar..."
+                        rows="8"
+                    ></textarea>
+                    <div class="char-count" id="charCount"></div>
+
+                    <!-- Prompt Personalizado -->
+                    <div class="prompt-extra-box">
+                        <textarea 
+                            id="promptExtra" 
+                            class="prompt-extra-input"
+                            placeholder='Prompt livre (opcional): "Analise focando em..."'
+                            rows="2"
+                        ></textarea>
+                        <button class="prompt-extra-clear" id="clearPromptBtn">✕</button>
+                    </div>
+
+                    <!-- Modos de Operação -->
+                    <h3 class="section-label">Modos de operação:</h3>
+                    <div class="modos-row" id="modosRow"></div>
+
+                    <!-- Outras Ações -->
+                    <h3 class="section-label">Outras ações:</h3>
+                    <div class="outras-grid" id="outrasGrid"></div>
+
+                    <!-- Novo Modelo -->
+                    <button class="novo-modelo-btn" id="novoModeloBtn">
+                        ➕ Novo Modelo
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAINEL RESULTADO -->
+            <div class="panel-content" data-panel="resultado">
+                
+                <!-- Result Bar -->
+                <div class="result-bar">
+                    <button class="voltar-entrada" id="voltarBtn">← Entrada</button>
+                    <div id="loadingSpinner" class="loading-spinner" style="display: none;">⏳</div>
+                    <button class="voz-badge" id="vozResultBtn">🔊 OFF</button>
+                    <div class="result-bar-icons">
+                        <button class="r-bar-icon" id="htmlViewBtn" title="Ver HTML">🌐</button>
+                        <button class="r-bar-icon" id="playVozBtn" title="Ouvir">▶️</button>
+                        <button class="r-bar-icon" id="copyBtn" title="Copiar">📋</button>
+                        <button class="r-bar-icon" id="emailBtn" title="E-mail">✉️</button>
+                        <button class="r-bar-icon" id="exportTxtBtn" title="Exportar TXT">📤</button>
+                        <button class="r-bar-icon" id="exportWordBtn" title="Exportar Word">📄</button>
+                        <button class="r-bar-icon" id="exportMarkdownBtn" title="Exportar Markdown">📝</button>
+                        <button class="r-bar-icon" id="resultSettingsBtn" title="Configurações">⚙️</button>
+                    </div>
+                </div>
+
+                <!-- Result Content -->
+                <div class="scroll-container">
+                    <div id="resultContent" class="result-content">
+                        <div class="empty-result">
+                            <p>📝 Nenhum resultado ainda.</p>
+                            <button class="ir-entrada-btn" id="irEntradaBtn">← Ir para Entrada</button>
+                        </div>
+                    </div>
+
+                    <!-- Mini Chat Refinamento -->
+                    <div class="chat-area" id="chatArea" style="display: none;">
+                        <label class="chat-label">Refinar resultado:</label>
+                        <div class="chat-row">
+                            <textarea 
+                                id="chatInput" 
+                                class="chat-input"
+                                placeholder='Ex: "Encurte", "Adicione fundamentação", "Tom mais formal"...'
+                                rows="2"
+                            ></textarea>
+                            <button class="chat-send" id="chatSendBtn">📤</button>
+                        </div>
+                    </div>
+
+                    <!-- Editar Tela Cheia -->
+                    <button class="editar-btn" id="editarBtn" style="display: none;">
+                        ⛶ Editar em tela cheia
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- BARRA INFERIOR -->
+        <footer class="bottom-bar">
+            <button class="ditat-btn" id="bottomDictateBtn">
+                <span class="icon">🎤</span>
+                <span>DITAR POR VOZ</span>
+            </button>
+            <button class="on-btn" id="bottomVozBtn">
+                <span class="icon">🔊</span>
+                <span>ON</span>
+            </button>
+        </footer>
+    </div>
+
+    <!-- MODAIS -->
+    <div id="modals"></div>
+
+    <!-- SCRIPTS -->
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- BIBLIOTECAS EXTERNAS -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    
+    <!-- PDF.js - Para leitura de PDFs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <!-- Tesseract.js - OCR (Reconhecimento de Texto em Imagens) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/tesseract.min.js"></script>
+    
+    <!-- Docx - Geração de documentos Word -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.12.0/build/index.js"></script>
+    
+    <!-- Marked - Parser Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    
+    <!-- JSZip - Compressão de arquivos (necessário para docx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <!-- FileSaver - Download de arquivos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <!-- Highlight.js - Destaque de sintaxe de código -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    
+    <!-- DOMPurify - Sanitização de HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    
+    <!-- Moment.js - Manipulação de datas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/locale/pt-br.min.js"></script>
+    
+    <!-- Chart.js - Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Toastr - Notificações estilo toast -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
+    
+    <!-- SweetAlert2 - Diálogos bonitos -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.0/dist/sweetalert2.all.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.0/dist/sweetalert2.min.css" rel="stylesheet">
+    
+    <!-- Lodash - Utilitários JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js"></script>
+    
+    <!-- Fuse.js - Busca fuzzy -->
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    
+    <!-- Animate.css - Animações CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    
+    <!-- html2pdf - Converter HTML para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <!-- XLSX - Leitura/escrita de Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Crypto-JS - Criptografia -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- SCRIPTS DA APLICAÇÃO -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    
+    <script src="lib/setup-bibliotecas.js"></script>
+    <script src="js/utils/constants.js"></script>
+    <script src="js/utils/helpers.js"></script>
+    <script src="js/modules/storage.js"></script>
+    <script src="js/modules/ai.js"></script>
+    <script src="js/modules/fileImport.js"></script>
+    <script src="js/modules/ocr.js"></script>
+    <script src="js/modules/export.js"></script>
+    <script src="js/modules/voice.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

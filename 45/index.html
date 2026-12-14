@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🏗️ Visualizador de Arquitetura</title>
+  <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>🏗️ Arquitetura</h2>
+      </div>
+
+      <div class="templates-list">
+        <h3>📋 Templates</h3>
+        <button class="template-btn" onclick="App.carregarTemplate('web-app')">
+          🌐 Web App
+        </button>
+        <button class="template-btn" onclick="App.carregarTemplate('mobile-app')">
+          📱 Mobile App
+        </button>
+        <button class="template-btn" onclick="App.carregarTemplate('full-stack')">
+          🔄 Full Stack
+        </button>
+      </div>
+
+      <div class="componentes-list">
+        <h3>🧩 Componentes</h3>
+        <div class="componentes">
+          <button class="comp-btn" draggable="true" ondragstart="App.iniciarDrag(event, 'frontend')">
+            💻 Frontend
+          </button>
+          <button class="comp-btn" draggable="true" ondragstart="App.iniciarDrag(event, 'backend')">
+            ⚙️ Backend
+          </button>
+          <button class="comp-btn" draggable="true" ondragstart="App.iniciarDrag(event, 'database')">
+            🗄️ Database
+          </button>
+          <button class="comp-btn" draggable="true" ondragstart="App.iniciarDrag(event, 'cache')">
+            ⚡ Cache
+          </button>
+          <button class="comp-btn" draggable="true" ondragstart="App.iniciarDrag(event, 'api')">
+            🔌 API
+          </button>
+        </div>
+      </div>
+
+      <div class="comandos">
+        <h3>⌨️ Comandos</h3>
+        <input type="text" id="comandoInput" placeholder="Digite um comando..." 
+               onkeypress="App.executarComando(event)">
+        <div class="comandos-list" id="comandosList"></div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <!-- HEADER -->
+      <header class="header">
+        <h1>🏗️ Visualizador de Arquitetura</h1>
+        <div class="header-actions">
+          <button class="btn btn-primary" onclick="App.exportarArquitetura()">
+            📥 Exportar
+          </button>
+          <button class="btn btn-secondary" onclick="App.limpar()">
+            🗑️ Limpar
+          </button>
+        </div>
+      </header>
+
+      <!-- NOTIFICAÇÃO -->
+      <div class="notification" id="notification"></div>
+
+      <!-- ABAS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="App.mudarAba('diagrama')">
+          📊 Diagrama
+        </button>
+        <button class="tab-btn" onclick="App.mudarAba('codigo')">
+          💻 Código
+        </button>
+        <button class="tab-btn" onclick="App.mudarAba('comandos')">
+          ⌨️ Comandos
+        </button>
+      </div>
+
+      <!-- ABA 1: DIAGRAMA -->
+      <div class="tab-content active" id="aba-diagrama">
+        <div class="canvas-container">
+          <canvas id="canvas"></canvas>
+          <div class="canvas-info">
+            Arraste componentes para adicionar à arquitetura
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 2: CÓDIGO -->
+      <div class="tab-content" id="aba-codigo">
+        <div class="codigo-container">
+          <div class="codigo-opcoes">
+            <h3>⚙️ Opções</h3>
+            <label>
+              <input type="checkbox" id="gerarFrontend" checked>
+              Gerar Frontend
+            </label>
+            <label>
+              <input type="checkbox" id="gerarBackend" checked>
+              Gerar Backend
+            </label>
+            <label>
+              <input type="checkbox" id="gerarDocker" checked>
+              Gerar Docker
+            </label>
+            <button class="btn btn-primary" onclick="App.gerarCodigo()">
+              🚀 Gerar Código
+            </button>
+          </div>
+
+          <div class="codigo-preview">
+            <h3>📋 Preview</h3>
+            <pre id="codigoPreview"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 3: COMANDOS -->
+      <div class="tab-content" id="aba-comandos">
+        <div class="comandos-info">
+          <h3>⌨️ Comandos Disponíveis</h3>
+          <div class="comandos-grid" id="comandosGrid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="config/templates.js"></script>
+  <script src="modules/diagram-renderer.js"></script>
+  <script src="modules/architecture-builder.js"></script>
+  <script src="modules/command-executor.js"></script>
+  <script src="modules/code-generator.js"></script>
+  <script src="modules/app.js"></script>
+</body>
+</html>

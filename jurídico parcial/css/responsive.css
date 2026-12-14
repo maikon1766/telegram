@@ -1,0 +1,71 @@
+/* RESPONSIVO */
+
+@media (max-width: 768px) {
+    .app-title {
+        font-size: 14px;
+    }
+    
+    .top-icons {
+        gap: 2px;
+    }
+    
+    .top-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+    }
+    
+    .modos-row {
+        flex-direction: column;
+    }
+    
+    .modo-btn {
+        width: 100%;
+    }
+    
+    .outras-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .result-bar-icons {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .app-container {
+        font-size: 12px;
+    }
+    
+    .app-title {
+        font-size: 12px;
+    }
+    
+    .input-texto {
+        min-height: 80px;
+        font-size: 12px;
+    }
+    
+    .outras-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .result-bar {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    
+    .result-bar-icons {
+        width: 100%;
+        justify-content: space-around;
+    }
+    
+    .bottom-bar {
+        flex-direction: column;
+    }
+    
+    .ditat-btn,
+    .on-btn {
+        width: 100%;
+    }
+}

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>Cirurgião de Código 4.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#0a0f1e;color:#e2e8f0;padding:10px}
+h1{text-align:center;color:#38bdf8;padding:15px;font-size:22px}
+.subtitulo{text-align:center;color:#64748b;margin-bottom:20px;font-size:13px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:15px;max-width:1800px;margin:0 auto}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.card{background:#111827;border:1px solid #1e3a5f;border-radius:12px;padding:16px;margin-bottom:15px}
+.card h2{color:#7dd3fc;font-size:15px;margin-bottom:12px;border-bottom:1px solid #1e3a5f;padding-bottom:8px}
+button{background:#1d4ed8;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:bold;width:100%;margin:4px 0;font-size:13px;transition:all 0.2s}
+button:hover{background:#2563eb;transform:translateY(-1px)}
+button.verde{background:#065f46} button.verde:hover{background:#047857}
+button.laranja{background:#92400e} button.laranja:hover{background:#b45309}
+button.roxo{background:#4c1d95} button.roxo:hover{background:#6d28d9}
+button.vermelho{background:#7f1d1d} button.vermelho:hover{background:#991b1b}
+button.ciano{background:#0e7490} button.ciano:hover{background:#0891b2}
+button.rosa{background:#831843} button.rosa:hover{background:#9d174d}
+button.amarelo{background:#78350f} button.amarelo:hover{background:#92400e}
+button.cinza{background:#1e293b} button.cinza:hover{background:#334155}
+button:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+button.p{width:auto;padding:4px 10px;font-size:11px;margin:2px;display:inline-block}
+input[type="file"]{width:100%;background:#0f172a;color:#94a3b8;border:1px dashed #334155;border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}
+input[type="text"],input[type="password"],input[type="number"],textarea,select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:6px}
+textarea{resize:vertical;font-family:monospace}
+#areaVisualizacao{background:#020617;border:1px solid #1e3a5f;border-radius:8px;padding:16px;font-family:'Consolas',monospace;font-size:13px;min-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;color:#a5b4fc;transition:all 0.3s}
+#areaVisualizacao.tela-cheia{position:fixed;inset:0;z-index:900;border-radius:0;max-height:100vh;padding:24px;font-size:14px;overflow-y:auto}
+.item-funcao{background:#0f172a;border-left:4px solid #3b82f6;padding:8px 12px;margin:4px 0;border-radius:0 6px 6px 0;cursor:pointer;transition:background 0.2s}
+.item-funcao:hover{background:#1e293b}
+.item-funcao.local{border-left-color:#4ade80}
+.item-funcao.api{border-left-color:#fb923c}
+.item-funcao.classe{border-left-color:#f472b6}
+.item-funcao.replit{border-left-color:#ef4444}
+.item-funcao.bug{border-left-color:#f59e0b}
+.nome-funcao{color:#93c5fd;font-weight:bold;font-size:13px}
+.desc-funcao{color:#64748b;font-size:11px;margin-top:2px}
+.linha-funcao{color:#475569;font-size:10px;margin-top:2px}
+.acoes-item{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat-box{background:#0f172a;border:1px solid #1e3a5f;border-radius:8px;padding:10px;text-align:center}
+.stat-numero{font-size:24px;font-weight:bold;color:#38bdf8}
+.stat-label{font-size:11px;color:#64748b;margin-top:2px}
+.aviso{background:#1c1917;border:1px solid #78350f;border-radius:8px;padding:10px;color:#fcd34d;font-size:12px;margin:8px 0}
+.aviso-verde{background:#052e16;border:1px solid #166534;border-radius:8px;padding:10px;color:#86efac;font-size:12px;margin:8px 0}
+.aviso-vermelho{background:#450a0a;border:1px solid #991b1b;border-radius:8px;padding:10px;color:#fca5a5;font-size:12px;margin:8px 0}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:bold;margin:2px}
+.tag-verde{background:#064e3b;color:#6ee7b7}
+.tag-azul{background:#1e3a5f;color:#7dd3fc}
+.tag-roxo{background:#3b0764;color:#c4b5fd}
+.tag-amarelo{background:#451a03;color:#fcd34d}
+.tag-vermelho{background:#450a0a;color:#fca5a5}
+.tag-laranja{background:#431407;color:#fb923c}
+.ia-panel{background:#0f172a;border:1px solid #1e3a5f;border-radius:8px;padding:12px;margin:10px 0}
+.ia-panel label{font-size:12px;color:#94a3b8;display:block;margin-bottom:4px}
+.ia-resp{background:#020617;border:1px solid #1e3a5f;border-radius:8px;padding:12px;margin-top:8px;font-size:13px;color:#a5b4fc;white-space:pre-wrap;max-height:250px;overflow-y:auto}
+.chave-item{display:flex;gap:4px;align-items:center;margin:4px 0}
+.chave-item input{flex:1;margin:0;font-size:12px}
+.chave-status{font-size:10px;padding:2px 6px;border-radius:10px;white-space:nowrap}
+.chave-ok{background:#064e3b;color:#6ee7b7}
+.chave-erro{background:#450a0a;color:#fca5a5}
+.chave-aguard{background:#1e3a5f;color:#7dd3fc}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arquivo-item{display:flex;align-items:center;gap:8px;background:#0f172a;border:1px solid #1e3a5f;border-radius:6px;padding:8px 10px;margin:4px 0;cursor:pointer;transition:background 0.2s;font-size:12px}
+.arquivo-item:hover{background:#1e293b;border-color:#38bdf8}
+.ext{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:bold}
+.ext-js{background:#451a03;color:#fcd34d}
+.ext-html{background:#1e3a5f;color:#7dd3fc}
+.ext-json{background:#3b0764;color:#c4b5fd}
+.ext-txt{background:#064e3b;color:#6ee7b7}
+.ext-outro{background:#1e293b;color:#94a3b8}
+.busca-resultado{background:#0f172a;border-left:3px solid #38bdf8;padding:8px;margin:4px 0;border-radius:0 6px 6px 0;font-size:12px;font-family:monospace;cursor:pointer}
+.busca-resultado:hover{background:#1e293b}
+.busca-linha{color:#64748b;font-size:10px}
+.busca-conteudo{color:#e2e8f0;word-break:break-all}
+.busca-destaque{background:#451a03;color:#fcd34d;padding:0 2px;border-radius:3px}
+.busca-destaque-2{background:#3b0764;color:#c4b5fd;padding:0 2px;border-radius:3px}
+.busca-destaque-3{background:#064e3b;color:#6ee7b7;padding:0 2px;border-radius:3px}
+.memoria-item,.hist-item,.nota-item{background:#0f172a;border:1px solid #1e3a5f;border-radius:8px;padding:10px;margin:6px 0}
+.memoria-nome{color:#38bdf8;font-size:12px;font-weight:bold}
+.memoria-valor{color:#94a3b8;font-size:11px;font-family:monospace;margin-top:4px;word-break:break-all}
+.hist-pergunta{color:#fcd34d;font-size:11px;font-weight:bold;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-resposta{color:#94a3b8;font-size:11px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hist-meta{color:#475569;font-size:10px;margin-top:4px}
+.nota-item{border-left:4px solid #f59e0b;border-radius:0 8px 8px 0}
+.nota-texto{color:#e2e8f0;font-size:12px;white-space:pre-wrap}
+.nota-meta{color:#475569;font-size:10px;margin-top:4px}
+.bug-item{background:#1c1203;border-left:4px solid #f59e0b;border-radius:0 8px 8px 0;padding:8px 12px;margin:6px 0;font-size:12px}
+.bug-tipo{color:#fcd34d;font-weight:bold;font-size:11px}
+.bug-linha{color:#64748b;font-size:10px}
+.bug-desc{color:#d1d5db;margin-top:2px}
+.bug-solucao{color:#6ee7b7;font-size:11px;margin-top:3px;font-style:italic}
+.endpoint-item{background:#0f172a;border:1px solid #1e3a5f;border-radius:6px;padding:8px;margin:4px 0;font-size:12px}
+.endpoint-ok{border-left:4px solid #4ade80}
+.endpoint-erro{border-left:4px solid #ef4444}
+.endpoint-aguard{border-left:4px solid #64748b}
+.endpoint-url{color:#38bdf8;font-family:monospace;word-break:break-all}
+.endpoint-status{font-size:11px;margin-top:4px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;align-items:center;justify-content:center}
+.modal-overlay.aberto{display:flex}
+.modal-box{background:#111827;border:1px solid #1e3a5f;border-radius:12px;padding:24px;width:90vw;max-width:900px;max-height:90vh;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.modal-box h3{color:#38bdf8;font-size:16px}
+.modal-box textarea{flex:1;min-height:300px;font-size:12px;background:#020617;border-color:#1e3a5f;color:#a5b4fc}
+.modal-btns{display:flex;gap:8px;flex-wrap:wrap}
+.modal-btns button{margin:0;flex:1;min-width:120px}
+.token-control{background:#0f172a;border:1px solid #1e3a5f;border-radius:8px;padding:10px;margin:8px 0}
+.token-control label{font-size:11px;color:#64748b;display:block;margin-bottom:4px}
+.token-slider{width:100%;accent-color:#38bdf8}
+.token-valor{color:#38bdf8;font-weight:bold;font-size:13px}
+.sessao-banner{background:#0c1a2e;border:1px solid #1e3a5f;border-radius:8px;padding:12px;margin-bottom:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sessao-banner span{flex:1;font-size:12px;color:#7dd3fc}
+.ia-progresso{background:#0f172a;border-radius:8px;padding:10px;margin:8px 0}
+.ia-progresso-bar{height:4px;background:#1e3a5f;border-radius:2px;overflow:hidden;margin-top:6px}
+.ia-progresso-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#818cf8);border-radius:2px;animation:pulsar 1.5s ease-in-out infinite}
+@keyframes pulsar{0%,100%{opacity:1}50%{opacity:0.5}}
+details{margin:6px 0}
+summary{cursor:pointer;color:#67e8f9;font-weight:bold;padding:6px;background:#0f172a;border-radius:6px;font-size:13px}
+summary:hover{background:#1e293b}
+.copiado{background:#065f46!important}
+</style>
+</head>
+<body>
+<h1>🔬 CIRURGIÃO DE CÓDIGO 4.0</h1>
+<p class="subtitulo">Sem limites · Cascata de IAs · Testa endpoints · Auto-save · Tela cheia · Controle de tokens</p>
+
+<!-- BANNER SESSÃO -->
+<div class="sessao-banner" id="sessaoBanner" style="display:none;max-width:1800px;margin:0 auto 15px;">
+  <span id="sessaoTexto">💾 Sessão anterior encontrada!</span>
+  <button onclick="restaurarSessao()" class="verde p" style="width:auto;">🔄 Restaurar</button>
+  <button onclick="descartarSessao()" class="vermelho p" style="width:auto;">✕ Descartar</button>
+</div>
+
+<!-- MODAL COLAR -->
+<div class="modal-overlay" id="modalColar">
+  <div class="modal-box">
+    <h3>📋 Colar Código — sem limite</h3>
+    <div style="font-size:12px;color:#64748b;">Cole qualquer código. HTML, JS, JSON, Python — qualquer tamanho.</div>
+    <textarea id="textoColar" placeholder="Cole seu código aqui... (Ctrl+V)&#10;&#10;Sem limite de tamanho!"></textarea>
+    <div style="font-size:11px;color:#475569;" id="contadorColar">0 caracteres</div>
+    <div class="modal-btns">
+      <button class="verde" onclick="confirmarColagem()">✅ Analisar</button>
+      <button class="vermelho" onclick="fecharModal('modalColar')">✕ Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOTA -->
+<div class="modal-overlay" id="modalNota">
+  <div class="modal-box" style="max-width:600px;">
+    <h3>📌 Salvar anotação de triagem</h3>
+    <textarea id="textoNota" rows="6" placeholder="Ex: Linha 234 — função fetch usa /api/code-assistant da Replit. Trocar por Gemini direto."></textarea>
+    <div class="modal-btns">
+      <button class="amarelo" onclick="confirmarNota()">💾 Salvar</button>
+      <button class="vermelho" onclick="fecharModal('modalNota')">✕ Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ARQUIVO COMPLETO -->
+<div class="modal-overlay" id="modalArquivo">
+  <div class="modal-box" style="max-width:1200px;">
+    <h3 id="tituloArquivo">📄 Arquivo Completo</h3>
+    <div style="font-size:11px;color:#64748b;" id="infoArquivo"></div>
+    <textarea id="conteudoArquivo" style="min-height:60vh;font-size:12px;"></textarea>
+    <div class="modal-btns">
+      <button class="verde" onclick="copiarArquivoModal()">📋 Copiar tudo</button>
+      <button class="roxo" onclick="baixarArquivoModal()">💾 Baixar</button>
+      <button class="ciano" onclick="analisarArquivoModalIA()">🤖 Analisar com IA</button>
+      <button class="vermelho" onclick="fecharModal('modalArquivo')">✕ Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RESPOSTA IA COMPLETA -->
+<div class="modal-overlay" id="modalRespostaIA">
+  <div class="modal-box" style="max-width:1000px;">
+    <h3 id="tituloRespostaIA">🤖 Resposta Completa da IA</h3>
+    <div style="font-size:11px;color:#64748b;" id="metaRespostaIA"></div>
+    <textarea id="conteudoRespostaIA" style="min-height:55vh;font-size:13px;color:#a5b4fc;"></textarea>
+    <div class="modal-btns">
+      <button class="verde" onclick="copiarRespostaModal()">📋 Copiar</button>
+      <button class="roxo" onclick="salvarRespostaComoNota()">📌 Salvar como correção</button>
+      <button class="amarelo" onclick="baixarRespostaModal()">💾 Baixar .txt</button>
+      <button class="vermelho" onclick="fecharModal('modalRespostaIA')">✕ Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+
+<!-- ══════════════════════════
+     COLUNA ESQUERDA
+══════════════════════════ -->
+<div>
+
+<div class="card">
+  <h2>📂 1. Carregar Arquivo</h2>
+  <input type="file" id="arquivo" accept=".html,.js,.txt,.json,.zip,.apk,.tar,.tsx,.ts,.jsx,.css,.xml,.md,.py,.kt,.java,.php,.cs">
+  <div style="font-size:11px;color:#64748b;margin-bottom:8px;text-align:center;">
+    HTML · JS · JSON · ZIP · APK · TSX · TS · CSS · PY · Java · PHP
+  </div>
+  <button onclick="carregarArquivo()">🚀 Analisar Arquivo</button>
+  <button class="laranja" onclick="abrirModal('modalColar')">📋 Colar Código (sem limite)</button>
+  <button class="vermelho" onclick="limparTudo()">🗑️ Limpar Tudo</button>
+  <div id="statusCarga" style="color:#64748b;font-size:12px;margin-top:8px;text-align:center;">
+    Nenhum arquivo carregado
+  </div>
+</div>
+
+<div class="card" id="cardBusca" style="display:none">
+  <h2>🔍 2. Busca Avançada</h2>
+  <input type="text" id="campoBusca"
+    placeholder="Palavra 1, palavra 2, palavra 3 (separe por vírgula)"
+    onkeydown="if(event.key==='Enter') buscarNoCodigo()">
+  <div style="font-size:11px;color:#475569;margin-bottom:6px;">💡 Múltiplos termos separados por vírgula</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <button onclick="buscarNoCodigo()" style="flex:1">🔍 Buscar</button>
+    <button onclick="buscarReplit()" class="vermelho" style="flex:1">🚨 Replit</button>
+    <button onclick="buscarBugsRapido()" class="amarelo" style="flex:1">🐛 Bugs</button>
+  </div>
+  <div id="resultadoBusca"></div>
+</div>
+
+<div class="card" id="cardStats" style="display:none">
+  <h2>📊 3. Estatísticas</h2>
+  <div class="stats">
+    <div class="stat-box"><div class="stat-numero" id="statLinhas">0</div><div class="stat-label">Linhas</div></div>
+    <div class="stat-box"><div class="stat-numero" id="statKB">0</div><div class="stat-label">KB</div></div>
+    <div class="stat-box"><div class="stat-numero" id="statFunctions">0</div><div class="stat-label">Functions</div></div>
+    <div class="stat-box"><div class="stat-numero" id="statJsons">0</div><div class="stat-label">JSONs</div></div>
+  </div>
+  <div id="tagDetectadas"></div>
+</div>
+
+<div class="card" id="cardAcoes" style="display:none">
+  <h2>🔧 4. Ações</h2>
+  <button class="verde" onclick="mostrarFunctions()">📋 Ver Todas as Functions</button>
+  <button class="verde" onclick="extrairLocalStorage()">🧠 Extrair localStorage</button>
+  <button class="roxo" onclick="extrairJSON()">📦 Extrair Blocos JSON</button>
+  <button class="roxo" onclick="extrairAPI()">🌐 Extrair Chamadas API/IA</button>
+  <button class="ciano" onclick="testarEndpoints()">🧪 Testar Todos os Endpoints</button>
+  <button class="vermelho" onclick="detectarReplit()">🚨 Detectar Vínculos Replit</button>
+  <button class="amarelo" onclick="detectarBugs()">🐛 Detectar Bugs</button>
+  <button class="amarelo" onclick="detectarConflitos()">⚡ Detectar Conflitos</button>
+  <button class="laranja" onclick="organizarCodigo()">✨ Organizar/Beautify</button>
+  <button class="laranja" onclick="extrairHTMLPuro()">🖼️ Extrair HTML Puro</button>
+  <button onclick="gerarManual()">📖 Gerar Manual</button>
+  <button class="ciano" onclick="salvarNaMemoria()">💾 Salvar na Memória</button>
+  <button class="rosa" onclick="abrirModal('modalNota')">📌 Anotar Triagem</button>
+  <button onclick="verArquivoCompleto()">⛶ Ver Arquivo Completo</button>
+  <button onclick="copiarTudoOrganizado()">📤 Copiar Código Original</button>
+</div>
+
+<div class="card">
+  <h2>💾 5. Memória Salva</h2>
+  <div id="listaMemoria">
+    <div style="color:#64748b;font-size:12px;text-align:center;padding:10px;">Nenhum arquivo salvo ainda.</div>
+  </div>
+  <button class="vermelho" onclick="limparMemoria()" style="margin-top:8px;">🗑️ Limpar Memória</button>
+  <button class="roxo" onclick="baixarMemoriaCompleta()" style="margin-top:4px;">⬇️ Baixar Memória Completa</button>
+</div>
+
+<div class="card">
+  <h2>📌 6. Triagem e Anotações</h2>
+  <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Anote o que encontrou para analisar depois com a IA.</div>
+  <div id="listaNotas">
+    <div style="color:#64748b;font-size:12px;text-align:center;padding:10px;">Nenhuma anotação ainda.</div>
+  </div>
+  <button class="rosa" onclick="abrirModal('modalNota')" style="margin-top:8px;">📌 Nova anotação</button>
+  <button class="ciano" onclick="analisarNotasComIA()" style="margin-top:4px;">🤖 Analisar com IA</button>
+  <button class="vermelho" onclick="limparNotas()" style="margin-top:4px;">🗑️ Limpar</button>
+  <button class="roxo" onclick="baixarNotas()" style="margin-top:4px;">⬇️ Baixar anotações</button>
+</div>
+
+<div class="card">
+  <h2>🤖 7. Consultar IA</h2>
+  <div class="ia-panel">
+    <label>🔑 Chaves de API (cascata automática):</label>
+    <div id="listaChaves"></div>
+    <button onclick="adicionarChave()" class="cinza p" style="width:100%;margin-bottom:6px;">+ Adicionar chave</button>
+    <button onclick="testarTodasChaves()" class="ciano p" style="width:100%;margin-bottom:6px;">🧪 Testar todas as chaves</button>
+    <div id="statusChaves" style="font-size:11px;color:#4ade80;min-height:16px;margin-bottom:6px;"></div>
+
+    <div class="token-control">
+      <label>📏 Quanto do código enviar para a IA:</label>
+      <input type="range" class="token-slider" id="tokenSlider"
+        min="500" max="99999" step="500" value="8000"
+        oninput="atualizarTokenLabel()">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:2px;">
+        <span>500</span>
+        <span class="token-valor" id="tokenValor">8.000 chars</span>
+        <span>Tudo</span>
+      </div>
+      <div style="font-size:11px;color:#475569;margin-top:4px;" id="tokenDica">~2.000 tokens — econômico</div>
+    </div>
+
+    <label style="margin-top:6px;">Pergunta para a IA:</label>
+    <textarea id="iaPergunta" rows="3"
+      placeholder="Ex: O que esse código faz? Tem dependências da Replit? Como corrigir?"></textarea>
+    <button onclick="consultarIA()" id="btnConsultarIA">🤖 Consultar IA</button>
+    <button class="verde" onclick="analisarReplitComIA()">🚨 Pedir IA: Limpar Replit</button>
+    <button class="amarelo" onclick="pedirCorrecaoIA()">🔧 Pedir IA: Corrigir Bugs</button>
+    <button class="rosa" onclick="pedirJuridicoIA()">⚖️ Pedir IA: Projeto Jurídico</button>
+
+    <div class="ia-progresso" id="iaProgresso" style="display:none;">
+      <div style="font-size:12px;color:#38bdf8;" id="iaProgressoTexto">⏳ Consultando...</div>
+      <div class="ia-progresso-bar">
+        <div class="ia-progresso-fill" style="width:60%"></div>
+      </div>
+    </div>
+
+    <div id="iaResposta" class="ia-resp" style="display:none;"></div>
+    <div id="iaAcoes" style="display:none;margin-top:6px;">
+      <button class="verde p" onclick="verRespostaCompleta()">⛶ Ver Completa</button>
+      <button class="roxo p" onclick="salvarRespostaComoNota()">📌 Salvar correção</button>
+      <button class="ciano p" onclick="copiarResposta()">📋 Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📜 8. Histórico de Respostas IA</h2>
+  <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Todas as respostas ficam salvas automaticamente.</div>
+  <div id="listaHistorico" style="max-height:400px;overflow-y:auto;">
+    <div style="color:#64748b;font-size:12px;text-align:center;padding:10px;">Nenhuma consulta ainda.</div>
+  </div>
+  <button class="vermelho" onclick="limparHistorico()" style="margin-top:8px;">🗑️ Limpar Histórico</button>
+  <button class="roxo" onclick="baixarHistorico()" style="margin-top:4px;">⬇️ Baixar Histórico</button>
+</div>
+
+<div class="card">
+  <h2>📖 O que é cada coisa?</h2>
+  <details><summary>🔑 Cascata de chaves</summary>
+    <div style="background:#0f172a;padding:10px;border-radius:6px;margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">
+      Coloque várias chaves de IA. Se a primeira falhar (sem crédito, erro), o sistema tenta a próxima automaticamente. Igual ao que a Replit faz internamente.
+    </div>
+  </details>
+  <details><summary>📏 Controle de tokens</summary>
+    <div style="background:#0f172a;padding:10px;border-radius:6px;margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">
+      Controla quanto do código é enviado para a IA. Menos = mais barato e rápido. Mais = análise mais completa. Para arquivos grandes, comece com pouco.
+    </div>
+  </details>
+  <details><summary>🚨 O que é vínculo Replit?</summary>
+    <div style="background:#0f172a;padding:10px;border-radius:6px;margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">
+      Partes que só funcionam dentro da Replit. Quando você para de pagar, o app para.<br><br>
+      <code style="color:#fca5a5;">replit.com · /api/code-assistant · REPL_ID · REPLIT_DB</code>
+    </div>
+  </details>
+  <details><summary>🐛 O que são bugs?</summary>
+    <div style="background:#0f172a;padding:10px;border-radius:6px;margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">
+      Erros no código que fazem ele não funcionar. Chaves faltando, parênteses sobrando, variáveis com erro de digitação, funções chamadas que não existem.
+    </div>
+  </details>
+  <details><summary>💾 Auto-save de sessão</summary>
+    <div style="background:#0f172a;padding:10px;border-radius:6px;margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.6;">
+      Ao recarregar a página, aparece um banner perguntando se quer restaurar o arquivo que estava aberto. Nunca perde o trabalho.
+    </div>
+  </details>
+</div>
+
+</div>
+<!-- FIM COLUNA ESQUERDA -->
+
+<!-- ══════════════════════════
+     COLUNA DIREITA
+══════════════════════════ -->
+<div>
+
+<div class="card" id="cardExplorador" style="display:none">
+  <h2>📦 Explorador de Arquivos (ZIP/APK)</h2>
+  <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
+    <input type="text" id="campoBuscaArquivo"
+      placeholder="Buscar arquivo por nome..."
+      style="flex:1;margin:0;" oninput="filtrarArquivos()">
+    <span id="contadorArquivos" style="font-size:11px;color:#64748b;white-space:nowrap;"></span>
+  </div>
+  <div id="listaArquivos" style="max-height:350px;overflow-y:auto;"></div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+    <h2 id="tituloVisualizacao" style="margin:0;border:none;padding:0;">👁️ Visualização / Resultado</h2>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button onclick="copiarVisualizacao()" class="verde p">📋 Copiar</button>
+      <button onclick="baixarVisualizacao()" class="roxo p">💾 Baixar</button>
+      <button onclick="analisarAtualComIA()" class="ciano p">🤖 IA</button>
+      <button onclick="salvarComoNota()" class="rosa p">📌 Nota</button>
+      <button onclick="toggleTelaCheia()" class="cinza p" id="btnTelaCheia">⛶ Tela Cheia</button>
+      <button onclick="limparVisualizacao()" class="vermelho p">🗑️</button>
+    </div>
+  </div>
+  <div id="areaVisualizacao">
+Bem-vindo ao Cirurgião de Código 4.0.
+
+NOVIDADES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ SEM LIMITES — listas completas, sem cortes
+✅ TELA CHEIA — visualizador expande para tela toda
+✅ CASCATA DE IAs — várias chaves, failover automático
+✅ CONTROLE DE TOKENS — você decide quanto enviar
+✅ TESTAR ENDPOINTS — testa cada URL do código
+✅ VER ARQUIVO COMPLETO — abre qualquer arquivo
+✅ SALVAR CORREÇÃO — salva resposta da IA como nota
+✅ AUTO-SAVE — restaura sessão ao recarregar
+✅ RESPOSTA IA COMPLETA — modal sem limite
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Carregue um arquivo ou cole o código para começar.
+  </div>
+</div>
+
+<div class="card" id="cardEndpoints" style="display:none">
+  <h2>🧪 Teste de Endpoints</h2>
+  <div style="font-size:11px;color:#64748b;margin-bottom:8px;">
+    Testa cada URL encontrada no código para ver se responde.
+  </div>
+  <div id="listaEndpoints"></div>
+</div>
+
+<div class="card" id="cardBlocos" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+    <h2 id="tituloBlocos" style="margin:0;border:none;padding:0;">📋 Blocos Encontrados</h2>
+    <div style="display:flex;gap:4px;">
+      <button onclick="copiarListaBlocos()" class="verde p">📋 Copiar lista</button>
+      <button onclick="analisarBlocosComIA()" class="ciano p">🤖 IA</button>
+    </div>
+  </div>
+  <div style="font-size:11px;color:#64748b;margin-bottom:8px;" id="infoBlocos"></div>
+  <div id="listaBlocos"></div>
+</div>
+
+</div>
+<!-- FIM COLUNA DIREITA -->
+
+</div><!-- FIM GRID -->
+
+<script src="analise.js"></script>
+<script src="utils.js"></script>
+<script>
+// INIT
+window.addEventListener("load", () => {
+  inicializarChaves();
+  renderizarMemoria();
+  renderizarHistorico();
+  renderizarNotas();
+  verificarSessaoAnterior();
+  atualizarTokenLabel();
+});
+document.getElementById("textoColar").addEventListener("input", function() {
+  document.getElementById("contadorColar").textContent =
+    this.value.length.toLocaleString("pt-BR") + " caracteres";
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape")
+    document.querySelectorAll(".modal-overlay.aberto")
+      .forEach(m => m.classList.remove("aberto"));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚖️ SK Playground Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     MODAL DE CONFIGURAÇÃO
+══════════════════════════════════════ -->
+<div id="modalConfig" class="modal active">
+    <div class="modal-box">
+        <div class="modal-icon">⚖️</div>
+        <h2>SK Playground Pro</h2>
+        <p class="modal-desc">Configure uma vez. Salvo para sempre no seu navegador.</p>
+
+        <div class="form-group">
+            <label>🗄️ Supabase URL</label>
+            <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div class="form-group">
+            <label>🔑 Supabase Anon Key</label>
+            <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGc...">
+            <small>Encontre em: Project Settings → API</small>
+        </div>
+        <div class="form-group">
+            <label>🤖 IA API Key <span class="opcional">(opcional — Groq/Gemini/OpenAI)</span></label>
+            <input type="password" id="cfgIaKey" placeholder="gsk_... ou AIza... ou sk-...">
+        </div>
+        <div class="form-group">
+            <label>🐙 GitHub Token <span class="opcional">(opcional)</span></label>
+            <input type="password" id="cfgGithubToken" placeholder="ghp_...">
+        </div>
+
+        <button class="btn-primary" onclick="salvarConfig()">✅ Salvar e Entrar</button>
+        <div id="configMsg"></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     APP PRINCIPAL
+══════════════════════════════════════ -->
+<div id="app" style="display:none">
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="h-left">
+            <span class="logo">⚖️</span>
+            <span class="app-name">SK Playground</span>
+        </div>
+
+        <div class="h-center">
+            <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input
+                    type="text"
+                    id="buscaProjeto"
+                    class="search-input"
+                    placeholder="Buscar projeto..."
+                    oninput="buscarProjetos(this.value)"
+                >
+                <button class="search-clear" id="btnLimparBusca" onclick="limparBusca()" style="display:none">✕</button>
+            </div>
+        </div>
+
+        <div class="h-right">
+            <button class="hbtn green" onclick="novoProjeto()">➕ Novo</button>
+            <button class="hbtn" onclick="salvarAtual()">💾 Salvar</button>
+            <button class="hbtn" onclick="exportarZip()">📦 Export</button>
+            <button class="hbtn" onclick="toggleIA()">🤖 IA</button>
+            <button class="hbtn" onclick="abrirConfig()">⚙️</button>
+            <div id="statusDot" class="status-dot" title="Status da conexão"></div>
+        </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="app-body">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <span class="sidebar-title">Projetos</span>
+                <span id="contadorProjetos" class="contador">0</span>
+            </div>
+            <div id="listaProjetos" class="lista-projetos">
+                <div class="lista-vazia">Carregando...</div>
+            </div>
+        </aside>
+
+        <!-- WORKSPACE -->
+        <div class="workspace">
+
+            <!-- EDITOR AREA -->
+            <div class="editor-area" id="editorArea">
+
+                <!-- TABS DOS ARQUIVOS -->
+                <div class="tabs-bar">
+                    <div class="tabs-list" id="tabsList"></div>
+                    <div class="tabs-actions">
+                        <button class="tab-action-btn" onclick="adicionarArquivo()" title="Adicionar arquivo">＋</button>
+                        <button class="tab-action-btn red" onclick="removerArquivoAtivo()" title="Remover arquivo atual">－</button>
+                        <button class="tab-action-btn" onclick="renomearArquivoAtivo()" title="Renomear">✏️</button>
+                    </div>
+                </div>
+
+                <!-- EDITOR -->
+                <div class="editor-wrap">
+                    <div class="line-numbers" id="lineNumbers">1</div>
+                    <textarea
+                        id="codeEditor"
+                        class="code-editor"
+                        spellcheck="false"
+                        placeholder="Selecione ou crie um projeto..."
+                        oninput="onEditorInput()"
+                        onscroll="syncScroll()"
+                        onkeydown="onEditorKeydown(event)"
+                    ></textarea>
+                </div>
+
+                <!-- RESIZE HANDLE -->
+                <div class="resize-handle" id="resizeHandle" title="Arraste para redimensionar"></div>
+
+            </div>
+
+            <!-- PREVIEW AREA -->
+            <div class="preview-area" id="previewArea">
+                <div class="preview-header">
+                    <span class="preview-title">🖥️ Preview ao vivo</span>
+                    <div class="preview-actions">
+                        <button class="pbtn" onclick="recarregarPreview()" title="Recarregar">🔄</button>
+                        <button class="pbtn" onclick="abrirNovaAba()" title="Abrir em nova aba">↗️</button>
+                        <button class="pbtn" onclick="toggleFullscreen()" title="Tela cheia">⛶</button>
+                    </div>
+                </div>
+                <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+            </div>
+
+        </div>
+
+        <!-- PAINEL IA -->
+        <aside class="ia-panel" id="iaPanel" style="display:none">
+            <div class="ia-header">
+                <span>🤖 Assistente IA</span>
+                <button onclick="toggleIA()">✕</button>
+            </div>
+            <div class="ia-chat" id="iaChat">
+                <div class="ia-msg bot">
+                    Olá! Posso analisar seu código, corrigir erros ou criar algo novo. Como posso ajudar?
+                </div>
+            </div>
+            <div class="ia-footer">
+                <div class="ia-quick-btns">
+                    <button onclick="iaAnalisar()">🔍 Analisar</button>
+                    <button onclick="iaCorrigir()">🔧 Corrigir</button>
+                    <button onclick="iaExplicar()">📖 Explicar</button>
+                    <button onclick="iaOtimizar()">⚡ Otimizar</button>
+                </div>
+                <div class="ia-input-wrap">
+                    <textarea
+                        id="iaInput"
+                        class="ia-input"
+                        placeholder="Digite sua mensagem..."
+                        onkeydown="iaKeydown(event)"
+                    ></textarea>
+                    <button class="ia-send" onclick="enviarIA()">➤</button>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="console-area" id="consoleArea">
+        <div class="console-header">
+            <div class="console-tabs">
+                <button class="ctab active" onclick="switchConsole('console', this)">
+                    Console <span id="badgeConsole" class="cbadge" style="display:none">0</span>
+                </button>
+                <button class="ctab" onclick="switchConsole('historico', this)">
+                    Histórico <span id="badgeHistorico" class="cbadge">0</span>
+                </button>
+                <button class="ctab" onclick="switchConsole('info', this)">Info</button>
+            </div>
+            <div class="console-actions">
+                <button class="cbtn" onclick="limparConsole()">🗑 Limpar</button>
+                <button class="cbtn" onclick="toggleConsole()">▼</button>
+            </div>
+        </div>
+        <div id="console" class="console-content active"></div>
+        <div id="historico" class="console-content"></div>
+        <div id="info" class="console-content">
+            <div class="info-grid">
+                <div class="info-item"><span>Projeto</span><span id="infoNome">—</span></div>
+                <div class="info-item"><span>Arquivos</span><span id="infoArquivos">—</span></div>
+                <div class="info-item"><span>Linguagem</span><span id="infoLinguagem">—</span></div>
+                <div class="info-item"><span>Último save</span><span id="infoSave">—</span></div>
+                <div class="info-item"><span>Linhas</span><span id="infoLinhas">—</span></div>
+                <div class="info-item"><span>Caracteres</span><span id="infoChars">—</span></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- SCRIPTS -->
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/preview.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
